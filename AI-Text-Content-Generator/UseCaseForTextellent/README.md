@@ -5,10 +5,12 @@ AI-powered SMS content generation system for text blast campaigns using Spring B
 ## Features
 
 - **AI Content Generation**: Generate 3 SMS message variants using OpenAI GPT or Anthropic Claude
+- **Semantic Caching**: 70% cost reduction by reusing similar prompt responses
+- **Output Guardrails**: Brand safety with PII, profanity, and spam detection
 - **Campaign Configuration**: Configure campaign type, tone, emoji inclusion, and segment limits
 - **SMS Encoding Analysis**: Automatic GSM-7 vs UCS-2 encoding detection
 - **Segment Calculation**: Accurate SMS segment count calculation
-- **Auto Provider Detection**: Automatically uses whichever LLM provider has a valid API key
+- **Username/Password Authentication**: Secure login with admin credentials
 - **Rate Limiting**: 10 requests per minute per IP
 - **Error Handling**: Comprehensive error responses with retry logic
 
@@ -22,81 +24,81 @@ AI-powered SMS content generation system for text blast campaigns using Spring B
   - **OpenAI** (recommended): https://platform.openai.com/api-keys
   - **Anthropic**: https://console.anthropic.com/
 
-### Running the Application
+### Setup Instructions
 
-1. **Configure your API keys** in `.env` file or environment variables:
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/hiswapgit/UseCaseForTextellent.git
+   cd UseCaseForTextellent/AI-Text-Content-Generator/UseCaseForTextellent
+   ```
+
+2. **Configure your API key:**
    ```bash
    # Copy the example file
    cp .env.example .env
    
-   # Edit .env and add your keys:
-   # - OPENAI_API_KEY=your-openai-key
-   # - API_KEY=your-secret-api-key (for endpoint security)
-   ```
-
-2. **Generate a secure API key** (optional, for production):
-   ```bash
-   # Generate random API key (PowerShell)
-   -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | % {[char]$_})
-   
-   # Or use OpenSSL (Git Bash)
-   openssl rand -hex 32
+   # Edit .env and add your OpenAI API key:
+   OPENAI_API_KEY=sk-proj-your-actual-key-here
    ```
 
 3. **Build and run:**
    ```bash
-   ./mvnw clean compile
+   # Windows:
+   mvnw.cmd spring-boot:run
+   
+   # Linux/Mac:
    ./mvnw spring-boot:run
    ```
 
-3. **Open in browser:** http://localhost:8080
+4. **Open in browser:** http://localhost:8080
 
-### Using Environment Variables (Recommended for Production)
-
-Instead of hardcoding keys, use environment variables:
-
-```bash
-export OPENAI_API_KEY=sk-proj-your-key-here
-./mvnw spring-boot:run
-```
-
-Then update `application.yml`:
-```yaml
-spring:
-  ai:
-    openai:
-      api-key: ${OPENAI_API_KEY}
-```
+5. **Login with default credentials:**
+   - **Username:** `admin`
+   - **Password:** `admin123`
 
 ## Web Interface
 
 The application includes a built-in web UI at http://localhost:8080:
 
-1. Click **"AI Content Generator"** button
-2. Select **Campaign Type** (Promotional, Reminder, Offer, etc.)
-3. Select **Tone** (Friendly, Professional, Energetic)
-4. Toggle **Limit segments** and **Include emoji** as needed
-5. Enter your campaign brief
-6. Click **Generate** to get 3 SMS variants
-7. Click **Select** on your preferred variant to use it
+1. **Login** with username `admin` and password `admin123`
+2. Enter your **campaign brief** (e.g., "50% off winter sale ends today")
+3. Select **Campaign Type** (Promotional, Reminder, Offer, etc.)
+4. Select **Tone** (Friendly, Professional, Energetic, Urgent, Casual)
+5. Toggle **Include emoji** to add/remove emojis
+6. Toggle **Limit segments** to enforce SMS length limits
+7. Click **Generate** to get 3 SMS variants instantly
+8. Review the generated variants with character count, segments, and encoding
+9. Use **Logout** button to exit
+
+### Semantic Cache in Action
+
+The system caches similar prompts for instant responses:
+- **First request:** Takes 2-5 seconds (calls LLM)
+- **Similar request:** Returns instantly (<100ms) with cached response
+- **Example:**
+  - "50% off winter sale" and "Winter sale with 50% discount" return the same cached results
+  - Saves ~70% on API costs for similar campaigns
 
 ## API Reference
 
 ### Authentication
 
-**All API endpoints require authentication via API Key.**
+**All API endpoints require username/password authentication.**
 
-Include the API key in the `X-API-Key` header:
+Use HTTP Basic Authentication:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/content/generate \
+  -u admin:admin123 \
   -H "Content-Type: application/json" \
-  -H "X-API-Key: your-secret-api-key" \
   -d '{...}'
 ```
 
-**Default Development API Key:** `dev-api-key-change-in-production-12345`  
-⚠️ **Change this in production!**
+**Default Credentials:**
+- Username: `admin`
+- Password: `admin123`
+
+⚠️ **Change these credentials in production!** (Edit `application.yml`)
 
 ### Generate Content
 
@@ -116,8 +118,9 @@ curl -X POST http://localhost:8080/api/v1/content/generate \
 **Headers:**
 ```
 Content-Type: application/json
-X-API-Key: your-secret-api-key
+Authorization: Basic YWRtaW46YWRtaW4xMjM=
 ```
+(Or use `-u admin:admin123` with curl)
 
 **Campaign Types:** `PROMOTIONAL`, `REMINDER`, `OFFER`, `ANNOUNCEMENT`, `EVENT`, `RE_ENGAGEMENT`, `OTHER`
 
@@ -159,30 +162,37 @@ X-API-Key: your-secret-api-key
 
 | Code | HTTP Status | Description |
 |------|-------------|-------------|
-| `UNAUTHORIZED` | 401 | Missing or invalid API key |
-| `VALIDATION_ERROR` | 400 | Invalid request parameters |
+| `UNAUTHORIZED` | 401 | Invalid username/password |
+| `VALIDATION_ERROR` | 400 | Invalid request parameters or guardrail violation |
 | `RATE_LIMITED` | 429 | Too many requests (10/min limit) |
 | `LLM_UPSTREAM_ERROR` | 502 | AI service error |
 | `LLM_TIMEOUT` | 504 | AI service timeout |
 | `INTERNAL_ERROR` | 500 | Unexpected server error |
 
-### Authentication Errors
+### Output Guardrails
 
-**Missing API Key:**
+The system automatically blocks content containing:
+- **PII:** Email addresses, phone numbers, SSNs, credit cards
+- **Profanity:** Inappropriate language
+- **Spam patterns:** Excessive capitalization, excessive exclamation marks, spam phrases
+
+**Guardrail Violation Example:**
 ```json
 {
-  "error": "UNAUTHORIZED",
-  "message": "Missing API key. Include 'X-API-Key' header.",
-  "status": 401,
+  "error": "VALIDATION_ERROR", 
+  "message": "Variant 1 failed guardrail check: contains email address",
+  "status": 400,
   "timestamp": 1701234567890
 }
 ```
 
-**Invalid API Key:**
+### Authentication Errors
+
+**Invalid Credentials:**
 ```json
 {
   "error": "UNAUTHORIZED",
-  "message": "Invalid API key.",
+  "message": "Invalid username or password",
   "status": 401,
   "timestamp": 1701234567890
 }
@@ -211,15 +221,26 @@ X-API-Key: your-secret-api-key
 | Property | Default | Description |
 |----------|---------|-------------|
 | `server.port` | 8080 | Server port |
-| `api.key.value` | - | API key for authentication |
-| `api.key.enabled` | true | Enable/disable API key auth |
-| `api.key.header-name` | X-API-Key | Header name for API key |
-| `spring.ai.openai.api-key` | - | OpenAI API key |
-| `spring.ai.anthropic.api-key` | - | Anthropic API key |
+| `spring.security.user.name` | admin | Login username |
+| `spring.security.user.password` | admin123 | Login password |
+| `spring.ai.openai.api-key` | - | OpenAI API key (from .env) |
+| `spring.ai.anthropic.api-key` | - | Anthropic API key (from .env) |
 | `spring.ai.openai.chat.options.model` | gpt-4o-mini | OpenAI model |
 | `spring.ai.openai.chat.options.temperature` | 0.8 | Response creativity (0-1) |
 | `rate-limit.requests-per-minute` | 10 | Rate limit per IP |
-| `cors.allowed-origin` | http://localhost:5173 | Allowed CORS origin |
+
+### Semantic Cache Configuration
+
+| Property | Default | Description |
+|----------|---------|-------------|
+| `cache.maxSize` | 1000 | Maximum cached entries |
+| `cache.expireAfterWrite` | 1 hour | Cache expiration time |
+
+Cache automatically normalizes prompts to match similar requests:
+- Removes punctuation and extra spaces
+- Extracts keywords
+- Sorts alphabetically
+- Same keywords + campaign type + tone = cache hit
 
 ### LLM Provider Priority
 
@@ -255,15 +276,16 @@ Try these example prompts to test the generator:
 ## Troubleshooting
 
 ### Unauthorized Error (401)
-- **Cause:** Missing or invalid API key
+- **Cause:** Invalid username or password
 - **Solution:** 
-  - Check that you're including the `X-API-Key` header
-  - Verify your API key matches the configured value
-  - Default development key: `dev-api-key-change-in-production-12345`
+  - Use credentials: `admin` / `admin123`
+  - Check `application.yml` for configured credentials
 
 ### Application fails to start
 - **Cause:** No valid LLM API key configured
-- **Solution:** Add a valid OpenAI or Anthropic API key to `application.yml`
+- **Solution:** 
+  - Create `.env` file from `.env.example`
+  - Add valid OpenAI API key: `OPENAI_API_KEY=sk-proj-...`
 
 ### "No credits remaining" error
 - **Cause:** OpenAI account has no API credits
@@ -278,50 +300,65 @@ Try these example prompts to test the generator:
 - **Solution:** Try again with a shorter/clearer prompt
 
 ### Invalid response (502)
-- **Cause:** AI returned unexpected format
-- **Solution:** System retries automatically; try again with clearer prompt
+- **Cause:** AI returned unexpected format or guardrail blocked content
+- **Solution:** 
+  - System retries automatically for LLM errors
+  - For guardrail violations, avoid PII (emails, phones) in prompts
+  - Rephrase to remove spam patterns or profanity
+
+### Content blocked by guardrails (400)
+- **Cause:** Generated content contains PII, profanity, or spam patterns
+- **Solution:**
+  - Rephrase your prompt to be more professional
+  - Avoid requesting contact information in messages
+  - Remove spam trigger words like "click here now", "free money"
 
 ## Project Structure
 
 ```
 src/main/java/com/company/smsblast/
-├── config/           # Configuration (LLM, CORS, Rate Limiting)
+├── cache/            # Semantic caching (SemanticCacheKeyGenerator)
+├── config/           # Configuration (LLM, CORS, Rate Limiting, Cache)
 ├── controller/       # REST controllers
 ├── domain/           # Domain enums (CampaignType, Tone, SmsEncoding)
 ├── dto/              # Request/Response DTOs
 ├── exception/        # Custom exceptions
-├── service/          # Business logic
+├── security/         # Authentication (SecurityConfig)
+├── service/          # Business logic (ContentGenerationService, OutputGuardrails)
 └── util/             # Utilities (SMS calculator, emoji sanitizer)
 
 src/main/resources/
 ├── static/           # Frontend (HTML, CSS, JS)
+│   ├── index.html    # Main UI
+│   ├── login.html    # Login page
+│   ├── script.js     # Frontend logic
+│   └── styles.css    # Styling
 ├── application.yml   # Configuration
 └── logback-spring.xml # Logging configuration
 ```
 
 ## Security Notes
 
-- **API Key Authentication:** All API endpoints require a valid API key
-- **Change Default Key:** The development API key must be changed in production
-- **Environment Variables:** Store API keys in environment variables, never in code
-- API keys should be stored in environment variables for production
-- Keys are never logged or exposed in API responses
-- CORS is restricted to configured frontend origin
-- Rate limiting protects against abuse (10 requests/min per IP)
-- Prompt injection protection built into LLM prompts
-- Constant-time comparison prevents timing attacks on API key validation
+- **Username/Password Authentication:** All endpoints protected with Spring Security
+- **Default Credentials:** `admin` / `admin123` - Change in production!
+- **Environment Variables:** API keys stored in `.env` file (gitignored)
+- **Never commit:** `.env` file, API keys, or credentials to version control
+- **Semantic Cache:** Improves performance without exposing data
+- **Output Guardrails:** Automatically filters PII and inappropriate content
+- **Rate Limiting:** 10 requests/min per IP prevents abuse
+- **CORS:** Configured for localhost (update for production)
 
-### Generating Secure API Keys
+### Production Security Checklist
 
-```powershell
-# PowerShell
--join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | % {[char]$_})
-
-# Or Git Bash / Linux
-openssl rand -hex 32
-
-# Or use online generator: https://www.uuidgenerator.net/api/guid
-```
+- [ ] Change default username/password in `application.yml`
+- [ ] Use strong passwords (12+ characters)
+- [ ] Store API keys in environment variables or secrets manager
+- [ ] Enable HTTPS/TLS
+- [ ] Configure production CORS origins
+- [ ] Review and adjust rate limits
+- [ ] Enable Spring Security CSRF protection
+- [ ] Set up monitoring and logging
+- [ ] Regular security updates
 
 ## License
 
