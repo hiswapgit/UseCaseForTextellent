@@ -1,0 +1,58 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Text Content Generator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SMS Campaign Manager</h1>
+            <div class="user-info">
+                <span>👤 Logged in as: <strong>admin</strong></span>
+                <a href="/logout" class="logout-link">Logout</a>
+            </div>
+        </header>
+        <main>
+            <button id="aiGeneratorBtn" class="btn-primary">🤖 AI Content Generator</button>
+            <textarea id="messageText" placeholder="Enter your campaign message..."></textarea>
+            <div id="counter">0 chars · 0 segments · GSM-7</div>
+            <button id="submitBtn" class="btn-submit" disabled>Submit Campaign</button>
+        </main>
+    </div>
+    <div id="aiModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>AI Content Generator</h2>
+            <div class="config-panel">
+                <label>Campaign Type:</label>
+                <select id="campaignType">
+                    <option value="PROMOTIONAL">Promotional</option>
+                    <option value="REMINDER">Reminder</option>
+                    <option value="OFFER">Offer</option>
+                    <option value="ANNOUNCEMENT">Announcement</option>
+                </select>
+                <label>Tone:</label>
+                <select id="tone">
+                    <option value="FRIENDLY">Friendly</option>
+                    <option value="PROFESSIONAL">Professional</option>
+                    <option value="ENERGETIC">Energetic</option>
+                </select>
+                <label><input type="checkbox" id="limitSegments" checked> Limit segments</label>
+                <div id="costWarning" class="cost-warning" style="display:none;">
+                    ⚠️ Unlimited mode may significantly increase SMS costs
+                </div>
+                <label><input type="checkbox" id="includeEmoji" checked> Include emoji</label>
+                <label>Brief:</label>
+                <textarea id="prompt" placeholder="Describe your campaign..."></textarea>
+                <button id="generateBtn" class="btn-primary">Generate</button>
+            </div>
+            <div id="results" class="results-panel"></div>
+        </div>
+    </div>
+    <div id="toast" class="toast"></div>
+    <script src="script.js"></script>
+</body>
+</html>

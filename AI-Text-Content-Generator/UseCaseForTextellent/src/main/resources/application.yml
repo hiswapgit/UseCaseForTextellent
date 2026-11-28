@@ -1,0 +1,96 @@
+# AI Text Content Generator - Application Configuration
+# Spring Boot configuration for SMS campaign content generation system
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ai-text-content-generator
+  
+  # Security Configuration - Simple Username/Password
+  security:
+    user:
+      name: ${ADMIN_USERNAME:admin}
+      password: ${ADMIN_PASSWORD:admin123}
+  
+  # Spring AI Configuration
+  # Only configure the provider whose API key is set
+  ai:
+    # Anthropic Claude Configuration - only enabled if ANTHROPIC_API_KEY is set
+    anthropic:
+      enabled: ${ANTHROPIC_ENABLED:true}
+      api-key: ${ANTHROPIC_API_KEY:disabled}
+      chat:
+        options:
+          model: ${ANTHROPIC_MODEL:claude-sonnet-4-20250514}
+          temperature: 0.8
+          max-tokens: 1500
+    
+    # OpenAI Configuration
+    openai:
+      enabled: ${OPENAI_ENABLED:true}
+      api-key: ${OPENAI_API_KEY:your-api-key-here}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.8
+          max-tokens: 1500
+    
+    # Google Gemini Configuration (Vertex AI) - requires Google Cloud setup
+    vertex:
+      ai:
+        gemini:
+          enabled: ${GEMINI_ENABLED:false}
+          project-id: ${GOOGLE_PROJECT_ID:}
+          location: ${GOOGLE_LOCATION:us-central1}
+
+# SMS Segment Configuration
+sms:
+  segment:
+    max-segments: 9
+    max-chars-limited: 1600
+    max-chars-unlimited: 5000
+
+# CORS Configuration
+cors:
+  allowed-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+# Rate Limiting Configuration
+rate-limit:
+  requests-per-minute: 10
+
+# API Key Authentication Configuration (DISABLED)
+api:
+  key:
+    enabled: false
+    value: ${API_KEY:dev-api-key-change-in-production-12345}
+    header-name: X-API-Key
+
+# Logging Configuration
+logging:
+  level:
+    com.company.smsblast: DEBUG
+    org.springframework.ai: INFO
+    org.springframework.web: INFO
+    org.springframework.boot: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+# Actuator Configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+    metrics:
+      enabled: true
+  metrics:
+    export:
+      simple:
+        enabled: true

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- Console appender for development -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- JSON structured logging for production (optional) -->
+    <appender name="JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="ch.qos.logback.classic.encoder.JsonEncoder">
+            <withTimestamp>true</withTimestamp>
+            <withMessageKey>message</withMessageKey>
+        </encoder>
+    </appender>
+
+    <!-- Application loggers -->
+    <logger name="com.company.smsblast" level="DEBUG"/>
+    <logger name="com.company.smsblast.controller" level="INFO"/>
+    <logger name="com.company.smsblast.service" level="DEBUG"/>
+    <logger name="com.company.smsblast.config" level="INFO"/>
+
+    <!-- Spring AI logging -->
+    <logger name="org.springframework.ai" level="INFO"/>
+    
+    <!-- Spring Web logging -->
+    <logger name="org.springframework.web" level="INFO"/>
+    
+    <!-- Suppress noisy loggers -->
+    <logger name="org.springframework.boot.autoconfigure" level="WARN"/>
+    <logger name="org.apache.http" level="WARN"/>
+
+    <!-- Root logger -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <!-- Production profile - use JSON logging -->
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="JSON"/>
+        </root>
+    </springProfile>
+</configuration>
